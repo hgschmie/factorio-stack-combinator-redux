@@ -1,6 +1,7 @@
 ------------------------------------------------------------------------
 -- Stack Combinator code
 ------------------------------------------------------------------------
+---@cast script +?
 assert(script)
 
 local util = require('util')
@@ -13,21 +14,20 @@ local const = require('lib.constants')
 local StaCo = {
     ---@type table<stack_combinator.operations, fun(self: stack_combinator.StaCo, value: number, stack: number): number>
     compute_ops = {
-        [const.defines.operations.multiply] = function(self, value, stack)
+        [const.defines.operations.multiply] = function(_self, value, stack)
             return value * stack
         end,
-        [const.defines.operations.divide_ceil] = function(self, value, stack)
+        [const.defines.operations.divide_ceil] = function(_self, value, stack)
             if stack == 0 then return 0 end
             return value >= 0 and math.ceil(value / stack) or math.floor(value / stack)
         end,
-        [const.defines.operations.divide_floor] = function(self, value, stack)
+        [const.defines.operations.divide_floor] = function(_self, value, stack)
             if stack == 0 then return 0 end
             return value >= 0 and math.floor(value / stack) or math.ceil(value / stack)
         end,
         [const.defines.operations.round] = function(self, value, stack)
             if stack == 0 then return 0 end
-            return (math.abs(value) % stack > math.ceil(stack / 2))
-                and self.compute_ops[const.defines.operations.ceil](self, value, stack)
+            return (math.abs(value) % stack > math.ceil(stack / 2)) and self.compute_ops[const.defines.operations.ceil](self, value, stack)
                 or self.compute_ops[const.defines.operations.floor](self, value, stack)
         end,
         [const.defines.operations.ceil] = function(self, value, stack)
@@ -56,7 +56,7 @@ function StaCo:entities()
 end
 
 --- Returns data for a given entity.
----@param entity_id integer main unit number (== entity id)
+---@param entity_id integer? main unit number (== entity id)
 ---@return stack_combinator.Data? entity
 function StaCo:getEntity(entity_id)
     return This.storage().entities[entity_id]
@@ -86,8 +86,7 @@ function StaCo:removeEntity(entity_id)
 
         if staco_storage.count < 0 then
             staco_storage.count = table_size(staco_storage.entities)
-            Framework.logger.log(0, 'removeEntity', 'Entity count got negative (bug), size is now: %d',
-                function() return staco_storage.count end)
+            Framework.logger.log(0, 'removeEntity', 'Entity count got negative (bug), size is now: %d', function() return staco_storage.count end)
         end
     end
 
@@ -102,15 +101,15 @@ end
 --- an optional parent.
 ---
 ---@param parent_config stack_combinator.Config?
----@param player_index number?
+---@param player_index integer?
 ---@return stack_combinator.Config
 function StaCo:createConfig(parent_config, player_index)
     ---@type stack_combinator.Config
     local default_config = {
         op = const.defines.operations.multiply,
-        empty_unpowered = player_index and Framework.settings:player_setting(const.settings_names.empty_unpowered, player_index) or false,
-        non_item_signals = player_index and tonumber(Framework.settings:player_setting(const.settings_names.non_item_signals, player_index)) or
-            const.defines.non_item_signal_type.drop,
+        empty_unpowered = player_index and tostring(Framework.settings:player_setting(const.settings_names.empty_unpowered, player_index)) == 'true' or false,
+        non_item_signals = player_index and tonumber(Framework.settings:player_setting(const.settings_names.non_item_signals, player_index))
+            or const.defines.non_item_signal_type.drop, --[[@as integer]]
         merge_inputs = false,
         use_wagon_stacks = false,
         process_fluids = false,
@@ -123,7 +122,7 @@ function StaCo:createConfig(parent_config, player_index)
                 enable = true,
                 invert = false,
             },
-        }
+        },
     }
 
     if not parent_config then return default_config end
@@ -148,10 +147,13 @@ local function create_output(main)
     local main_wire_connectors = main.get_wire_connectors(true)
     local output_wire_connectors = output.get_wire_connectors(true)
 
-    main_wire_connectors[defines.wire_connector_id.combinator_output_red]
-        .connect_to(output_wire_connectors[defines.wire_connector_id.circuit_red], false, defines.wire_origin.script)
-    main_wire_connectors[defines.wire_connector_id.combinator_output_green]
-        .connect_to(output_wire_connectors[defines.wire_connector_id.circuit_green], false, defines.wire_origin.script)
+    local red_main_wire = assert(main_wire_connectors[defines.wire_connector_id.combinator_output_red])
+    local green_main_wire = assert(main_wire_connectors[defines.wire_connector_id.combinator_output_green])
+    local red_output_wire = assert(output_wire_connectors[defines.wire_connector_id.circuit_red])
+    local green_output_wire = assert(output_wire_connectors[defines.wire_connector_id.circuit_green])
+
+    red_main_wire.connect_to(red_output_wire, false, defines.wire_origin.script)
+    green_main_wire.connect_to(green_output_wire, false, defines.wire_origin.script)
 
     return output
 end
@@ -168,16 +170,15 @@ function StaCo:serializeConfiguration(entity)
     local entity_data = self:getEntity(entity.unit_number)
     if not entity_data then return end
 
-    return {
-        [const.config_tag_name] = entity_data.config,
-    }
+    return { [const.config_tag_name] = entity_data.config }
 end
 
 ---@param tags Tags
 ---@return stack_combinator.Config?
 function StaCo:deserializeConfiguration(tags)
     if not (tags and tags[const.config_tag_name]) then return nil end
-    local config = util.copy(tags[const.config_tag_name])
+    local config = util.copy(tags[const.config_tag_name]) --[[@as table?]]
+    ---@cast config stack_combinator.Config?
     return config
 end
 
@@ -200,12 +201,7 @@ function StaCo:create(main, player_index, config)
     config = self:createConfig(config, player_index)
 
     ---@type stack_combinator.Data
-    local entity_data = {
-        main = main,
-        output = create_output(main),
-        tick = -1,
-        config = config,
-    }
+    local entity_data = { main = main, output = create_output(main), tick = -1, config = config }
 
     self:registerEntity(entity_id, entity_data)
 
@@ -225,7 +221,7 @@ function StaCo:destroy(entity_id)
 
     entity_data.main = nil
 
-    if entity_data.output then entity_data.output.destroy() end
+    entity_data.output.destroy()
     entity_data.output = nil
 
     return true
@@ -236,8 +232,7 @@ end
 ------------------------------------------------------------------------
 
 ---@param main LuaEntity
----@param start_pos MapPosition
-function StaCo:move(main, start_pos)
+function StaCo:move(main)
     local entity_data = self:getEntity(main.unit_number)
     if not entity_data then return end
 
@@ -248,8 +243,8 @@ end
 -- main function code
 ------------------------------------------------------------------------
 
-local MAX = 2 ^ 31 - 1
-local MIN = -2 ^ 31
+local MAX = 2 ^ 31 - 1 --[[@as integer]]
+local MIN = -2 ^ 31    --[[@as integer]]
 
 ---@param entity_data stack_combinator.Data
 ---@param filters table<string, LogisticFilter>
@@ -274,6 +269,7 @@ local function set_filters(entity_data, filters)
     local output = assert(entity_data.output.get_or_create_control_behavior()) --[[@as LuaConstantCombinatorControlBehavior ]]
     assert(output.sections_count == 1)
     local section = output.sections[1]
+    ---@cast section -?
     assert(section.type == defines.logistic_section_type.manual)
 
     section.filters = section_filters
@@ -291,6 +287,8 @@ end
 ---@class stack_combinator.WagonStack
 ---@field cargo integer
 ---@field fluid integer
+
+---@type stack_combinator.WagonStack
 local EMPTY_WAGON_STACK = {
     cargo = 0,
     fluid = 0,
@@ -300,12 +298,12 @@ local EMPTY_WAGON_STACK = {
 local wagon_type = {
     ['cargo-wagon'] = function(prototype, wagon_stacks, count)
         local cargo_stack = prototype.get_inventory_size(defines.inventory.cargo_wagon)
-        wagon_stacks.cargo = wagon_stacks.cargo + (cargo_stack and (cargo_stack * count) or 0)
+        wagon_stacks.cargo = wagon_stacks.cargo + (cargo_stack and (cargo_stack * count) or 0) --[[@as integer]]
     end,
     ['fluid-wagon'] = function(prototype, wagon_stacks, count)
         local fluid_stack = prototype.fluid_capacity
-        wagon_stacks.fluid = wagon_stacks.fluid + (fluid_stack and (fluid_stack * count) or 0)
-    end
+        wagon_stacks.fluid = wagon_stacks.fluid + (fluid_stack and (fluid_stack * count) or 0) --[[@as integer]]
+    end,
 }
 
 ---@param signals Signal[]
@@ -331,14 +329,15 @@ end
 function StaCo:compute(signals, filters, config, connection_id)
     if not signals then return end
 
-
     local wagon_stacks = config.use_wagon_stacks and compute_wagon_stacks(signals) or EMPTY_WAGON_STACK
-    local invert = connection_id and config.network_settings[connection_id].invert or false
+    local invert = connection_id and config.network_settings[connection_id] and config.network_settings[connection_id].invert or false
 
     for _, signal in pairs(signals) do
         local filter = signal_converter:signal_to_logistic_filter(signal)
-        local name = assert(filter.value.name)
-        local value = assert(filter.min)
+        ---@cast filter.value -?
+        ---@cast filter.min -?
+        local name = filter.value.name
+        local value = filter.min
         local type = filter.value.type
 
         local is_item = (type == 'item')
@@ -356,6 +355,8 @@ function StaCo:compute(signals, filters, config, connection_id)
 
         if (process) then
             local prototype = prototypes.item[name]
+            ---@cast prototype -?
+
             local multiplier = invert and -1 or 1
 
             if not (is_item or is_fluid) then
@@ -368,16 +369,18 @@ function StaCo:compute(signals, filters, config, connection_id)
                 stack = is_fluid and (stack * wagon_stacks.fluid) or stack
             end
 
-            local result = multiplier * This.StackCombinator.compute_ops[config.op](self, value, stack)
+            local op = This.StackCombinator.compute_ops[config.op]
+            ---@cast op -?
+            local result = multiplier * op(self, value, stack)
 
             if result ~= 0 then
                 local key = create_key(filter.value)
 
                 if (filters[key]) then
-                    filters[key].min = filters[key].min + result
+                    filters[key].min = (filters[key].min or 0) + result --[[@as integer]]
                 else
                     filters[key] = filter
-                    filters[key].min = result
+                    filters[key].min = result --[[@as integer]]
                 end
             end
         end
@@ -406,11 +409,12 @@ function StaCo:reconfigure(entity_data, new_config)
     local filters = {}
 
     if config.status ~= defines.entity_status.no_power then
-        ---@type Signal[]
+        ---@type table<string, Signal>
         local signals = {}
 
         for _, connection_id in pairs { defines.wire_connector_id.circuit_red, defines.wire_connector_id.circuit_green } do
             local network_settings = config.network_settings[connection_id]
+            ---@cast network_settings -?
             local network_signals = network_settings.enable and entity_data.main.get_signals(connection_id)
 
             if network_signals then

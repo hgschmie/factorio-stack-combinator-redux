@@ -1,6 +1,7 @@
 --------------------------------------------------------------------------------
 -- stack combinator migration
 --------------------------------------------------------------------------------
+---@cast script +?
 assert(script)
 
 local util = require('util')
@@ -58,15 +59,21 @@ local staco_signal_map = {
 local function create_config_from_staco(staco)
     local config = This.StackCombinator:createConfig()
 
-    local control = staco.get_or_create_control_behavior() --[[@as LuaArithmeticCombinatorControlBehavior]]
-    assert(control)
+    local control = assert(staco.get_or_create_control_behavior()) --[[@as LuaArithmeticCombinatorControlBehavior]]
 
     local parameters = assert(control.parameters)
 
+    ---@cast parameters.first_signal -?
+    ---@cast parameters.second_constant -?
+
     local invert = staco_signal_map[parameters.first_signal.name]
     if invert then
-        config.network_settings[defines.wire_connector_id.circuit_red].invert = invert[1]
-        config.network_settings[defines.wire_connector_id.circuit_green].invert = invert[2]
+        local red = config.network_settings[defines.wire_connector_id.circuit_red]
+        ---@cast red -?
+        red.invert = invert[1]
+        local green = config.network_settings[defines.wire_connector_id.circuit_green]
+        ---@cast green -?
+        green.invert = invert[2]
     end
 
     config.merge_inputs = bit32.band(parameters.second_constant, 1) == 1
@@ -101,7 +108,7 @@ local function migrate_staco(surface, staco)
 
     copy_wire_connections(staco, main)
 
-    local entity_data = This.StackCombinator:create(main, nil, config)
+    This.StackCombinator:create(main, nil, config)
 
     Migration.stats[staco.name] = (Migration.stats[staco.name] or 0) + 1
 
@@ -158,10 +165,17 @@ local function create_tags(blueprint_entity)
     local parameters = control.arithmetic_conditions
     assert(parameters)
 
-    local invert = parameters.first_signal and staco_signal_map[parameters.first_signal.name] or false
+    ---@cast parameters.first_signal -?
+    ---@cast parameters.second_constant -?
+
+    local invert = staco_signal_map[parameters.first_signal.name]
     if invert then
-        config.network_settings[defines.wire_connector_id.circuit_red].invert = invert[1]
-        config.network_settings[defines.wire_connector_id.circuit_green].invert = invert[2]
+        local red = config.network_settings[defines.wire_connector_id.circuit_red]
+        ---@cast red -?
+        red.invert = invert[1]
+        local green = config.network_settings[defines.wire_connector_id.circuit_green]
+        ---@cast green -?
+        green.invert = invert[2]
     end
 
     config.merge_inputs = bit32.band(parameters.second_constant, 1) == 1
@@ -193,6 +207,7 @@ local BlueprintMigrator = {
     is_cc_processor = table.array_to_dictionary {
         'compaktcircuit-processor',
         'compaktcircuit-processor_1x1',
+        'compaktcircuit-processor-1x1_8',
         'compaktcircuit-processor_with_tags',
         'compaktcircuit_1x1',
     }
@@ -211,13 +226,13 @@ end
 ---@param processor_entity BlueprintEntity
 ---@return boolean changed
 function BlueprintMigrator:processCompaktCircuitProcessor(processor_entity)
+    if not (processor_entity.tags and processor_entity.tags.blueprint) then return false end
+
     local dirty = false
     local inventory = game.create_inventory(1)
     local item_stack = inventory[1]
 
-    if not processor_entity.tags.blueprint then return false end
-
-    if item_stack.import_stack(processor_entity.tags.blueprint) == 0 and item_stack.is_blueprint then
+    if item_stack.import_stack(tostring(processor_entity.tags.blueprint)) == 0 and item_stack.is_blueprint then
         if self:executeMigration(item_stack) then
             local tags = util.copy(processor_entity.tags)
             tags.blueprint = item_stack.export_stack()
@@ -232,6 +247,7 @@ end
 
 ---@param blueprint_entities (BlueprintEntity[])?
 ---@return boolean modified
+---@return_cast blueprint_entities BlueprintEntity[]
 function BlueprintMigrator:migrateBlueprintEntities(blueprint_entities)
     local dirty = false
 
@@ -272,13 +288,11 @@ end
 function BlueprintMigrator:processInventory(inventory)
     if not (inventory and inventory.valid) then return end
     for i = 1, #inventory, 1 do
-        if inventory[i] then
-            if inventory[i].is_blueprint then
-                self:executeMigration(inventory[i])
-            elseif inventory[i].is_blueprint_book then
-                local nested_inventory = inventory[i].get_inventory(defines.inventory.item_main)
-                self:processInventory(nested_inventory)
-            end
+        if inventory[i].is_blueprint then
+            self:executeMigration(inventory[i])
+        elseif inventory[i].is_blueprint_book then
+            local nested_inventory = inventory[i].get_inventory(defines.inventory.item_main)
+            self:processInventory(nested_inventory)
         end
     end
 end

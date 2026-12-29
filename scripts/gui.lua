@@ -1,6 +1,7 @@
 ------------------------------------------------------------------------
 -- GUI code
 ------------------------------------------------------------------------
+---@cast script +?
 assert(script)
 
 local Event = require('stdlib.event.event')
@@ -101,7 +102,7 @@ function Gui.getUi(gui)
                     },
                 },
             }, -- Title Bar End
-            {  -- Body
+            { -- Body
                 type = 'frame',
                 style = 'entity_frame',
                 children = {
@@ -186,7 +187,7 @@ function Gui.getUi(gui)
                                     {
                                         type = 'label',
                                         style = 'label',
-                                        caption = { const:locale('id'), entity_data.main.unit_number, },
+                                        caption = { const:locale('id'), entity_data.main.unit_number },
                                     },
                                 },
                             },
@@ -543,6 +544,7 @@ local color_map = {
 local on_off_values = {
     left = false,
     right = true,
+    none = false,
 }
 
 local values_on_off = table.invert(on_off_values)
@@ -560,11 +562,11 @@ local function render_network_signals(gui_element, entity_data)
         if signals then
             local signal_count = 0
             for _, signal in ipairs(signals) do
-                local button = gui_element.add {
+                local _button = gui_element.add {
                     type = 'sprite-button',
                     sprite = signal_converter:signal_to_sprite_name(signal),
                     number = signal.count,
-                    quality = signal.signal.quality,
+                    quality = tostring(signal.signal.quality),
                     style = color_map[connector_id] .. '_circuit_network_content_slot',
                     tooltip = signal_converter:signal_to_prototype(signal).localised_name,
                     elem_tooltip = signal_converter:signal_to_elem_id(signal),
@@ -591,11 +593,11 @@ local function render_output_signals(gui_element, entity_data)
     assert(gui_element)
     gui_element.clear()
 
-    local output = entity_data.output.get_control_behavior() --[[@as LuaConstantCombinatorControlBehavior ]]
-    assert(output)
+    local output = assert(entity_data.output.get_control_behavior()) --[[@as LuaConstantCombinatorControlBehavior ]]
 
     assert(output.sections_count == 1)
     local section = output.sections[1]
+    ---@cast section -?
     assert(section.type == defines.logistic_section_type.manual)
 
     local filters = section.filters
@@ -603,12 +605,13 @@ local function render_output_signals(gui_element, entity_data)
     if not (filters) then return end
 
     for _, filter in pairs(filters) do
+        ---@cast filter.value -?
         if filter.value.name then
-            local button = gui_element.add {
+            local _button = gui_element.add {
                 type = 'sprite-button',
                 style = 'compact_slot',
                 number = filter.min,
-                quality = filter.value.quality,
+                quality = tostring(filter.value.quality),
                 sprite = signal_converter:logistic_filter_to_sprite_name(filter),
                 tooltip = signal_converter:logistic_filter_to_prototype(filter).localised_name,
                 elem_tooltip = signal_converter:logistic_filter_to_elem_id(filter),
@@ -624,46 +627,47 @@ end
 local function update_gui(gui, connection_state, entity_data)
     local config = entity_data.config
 
-    local operation_mode = gui:findElement('operation-mode')
+    local operation_mode = assert(gui:findElement('operation-mode'))
     operation_mode.selected_index = config.op
-    local operation_mode_description = gui:findElement('operation-mode-description')
+    local operation_mode_description = assert(gui:findElement('operation-mode-description'))
     operation_mode_description.caption = { const:locale('operation-mode-description-' .. config.op) }
 
-    local merge_inputs = gui:findElement('merge-inputs')
+    local merge_inputs = assert(gui:findElement('merge-inputs'))
     merge_inputs.state = config.merge_inputs
 
     -- turn enabled and inverted button for the networks on and off and handle tooltips
     for _, connection_id in pairs { defines.wire_connector_id.circuit_red, defines.wire_connector_id.circuit_green } do
         local network_settings = config.network_settings[connection_id]
-        local checkbox = gui:findElement('enable-signals-' .. connection_id)
+        ---@cast network_settings -?
+        local checkbox = assert(gui:findElement('enable-signals-' .. connection_id))
 
         local network_enabled = connection_state[connection_id] or false
         checkbox.state = network_settings.enable
         checkbox.enabled = network_enabled and not config.merge_inputs
         checkbox.tooltip = {
             'gui-network-selector.' .. (config.merge_inputs and 'not-relevant'
-                or (color_map[connection_id] .. (network_enabled and '-connected' or '-not-connected')))
+                    or (color_map[connection_id] .. (network_enabled and '-connected' or '-not-connected'))),
         }
 
-        local invert = gui:findElement('invert-signals-' .. connection_id)
+        local invert = assert(gui:findElement('invert-signals-' .. connection_id))
         local enabled = network_enabled and (network_settings.enable or config.merge_inputs)
         invert.state = network_settings.invert
         invert.enabled = enabled
         invert.tooltip = enabled and { const:locale('invert-signals-description-' .. connection_id) } or nil
     end
 
-    local empty_unpowered = gui:findElement('empty-unpowered')
+    local empty_unpowered = assert(gui:findElement('empty-unpowered'))
     empty_unpowered.state = config.empty_unpowered
 
-    local use_wagon_stacks = gui:findElement('use-wagon-stacks')
+    local use_wagon_stacks = assert(gui:findElement('use-wagon-stacks'))
     use_wagon_stacks.switch_state = values_on_off[config.use_wagon_stacks]
 
-    local process_fluid = gui:findElement('process-fluid')
+    local process_fluid = assert(gui:findElement('process-fluid'))
     process_fluid.state = config.process_fluids or false
     process_fluid.enabled = config.use_wagon_stacks
 
     for _, value in pairs(const.defines.non_item_signal_type) do
-        local radio_button = gui:findElement('non-item-signals-' .. tostring(value))
+        local radio_button = assert(gui:findElement('non-item-signals-' .. tostring(value)))
         radio_button.state = config.non_item_signals == value
     end
 end
@@ -673,13 +677,13 @@ end
 local function update_description(gui, description)
     local has_description = description ~= ''
 
-    local add_description = gui:findElement('add-description')
+    local add_description = assert(gui:findElement('add-description'))
     add_description.visible = not has_description
 
-    local description_view = gui:findElement('description-view')
+    local description_view = assert(gui:findElement('description-view'))
     description_view.visible = has_description
 
-    local description_text = gui:findElement('description-text')
+    local description_text = assert(gui:findElement('description-text'))
     description_text.caption = description
 end
 
@@ -689,34 +693,35 @@ end
 local function refresh_gui(gui, entity_data)
     local entity_status = entity_data.main.status or defines.entity_status.working
 
-    local lamp = gui:findElement('status-lamp')
-    lamp.sprite = tools.STATUS_SPRITES[entity_status]
+    local lamp = assert(gui:findElement('status-lamp'))
+    lamp.sprite = tools.STATUS_SPRITES[entity_status] or tools.STATUS_LEDS.RED
 
-    local status = gui:findElement('status-label')
+    local status = assert(gui:findElement('status-label'))
     status.caption = { tools.STATUS_NAMES[entity_status] }
 
     -- render input signals
-    local input_signals = gui:findElement('input-signal-view')
+    local input_signals = assert(gui:findElement('input-signal-view'))
     render_network_signals(input_signals, entity_data)
 
     -- render output signals
-    local output_signals = gui:findElement('output-signal-view')
+    local output_signals = assert(gui:findElement('output-signal-view'))
     render_output_signals(output_signals, entity_data)
 
     local connection_state = {}
 
     -- render network ids for Input/Output network header
     for _, pin in pairs { 'input', 'output' } do
-        local connections = gui:findElement('connections_' .. pin)
+        local connections = assert(gui:findElement('connections_' .. pin))
         connections.caption = { 'gui-control-behavior.not-connected' }
         for _, color in pairs { 'red', 'green' } do
             local pin_name = ('combinator_%s_%s'):format(pin, color)
 
             local connector_id = defines.wire_connector_id[pin_name]
+            ---@cast connector_id -?
             local wire_connector = entity_data.main.get_wire_connector(connector_id, false)
             local connect = false
 
-            local wire_connection = gui:findElement(pin_name)
+            local wire_connection = assert(gui:findElement(pin_name))
             wire_connection.caption = nil
 
             if wire_connector then
@@ -724,14 +729,13 @@ local function refresh_gui(gui, entity_data)
                     connect = connect or (connection.origin == defines.wire_origin.player)
                     if connect then break end
                 end
-            end
 
-            connection_state[connector_id] = connect
-            wire_connection.visible = connect
-            if connect then
-                connections.caption = { 'gui-control-behavior.connected-to-network' }
-                ---@diagnostic disable-next-line: need-check-nil
-                wire_connection.caption = { ('gui-control-behavior.%s-network-id'):format(color), wire_connector.network_id }
+                connection_state[connector_id] = connect
+                wire_connection.visible = connect
+                if connect then
+                    connections.caption = { 'gui-control-behavior.connected-to-network' }
+                    wire_connection.caption = { ('gui-control-behavior.%s-network-id'):format(color), wire_connector.network_id }
+                end
             end
         end
     end
@@ -745,8 +749,7 @@ end
 --- close the UI (button or shortcut key)
 ---
 ---@param event EventData.on_gui_click|EventData.on_gui_opened|framework.gui.custominput_data
----@param gui framework.gui
-function Gui.onWindowClosed(event, gui)
+function Gui.onWindowClosed(event)
     Framework.gui_manager:destroyGuiByPlayer(event.player_index)
 end
 
@@ -764,7 +767,7 @@ function Gui.onEditDescription(event, gui)
         Framework.gui_manager:createCustominput(player.index, {
             input_name = const.custom_input_ignore_close,
             tick = game.tick,
-            element = player.opened,
+            element = player.opened, --[[@as LuaGuiElement]]
         })
 
         This.DescGui.openGui(player, entity_data.main, event.element)
@@ -801,7 +804,11 @@ function Gui.onEnableSignal(event, gui)
     local wire_connector_id = event.element.tags and event.element.tags['wire_connector_id']
     if not wire_connector_id then return end
 
-    entity_data.config.network_settings[wire_connector_id].enable = event.element.state
+    ---@cast wire_connector_id defines.wire_connector_id
+
+    local network_setting = entity_data.config.network_settings[wire_connector_id]
+    ---@cast network_setting -?
+    network_setting.enable = event.element.state
 end
 
 ---@param event EventData.on_gui_checked_state_changed
@@ -813,7 +820,11 @@ function Gui.onInvertSignal(event, gui)
     local wire_connector_id = event.element.tags and event.element.tags['wire_connector_id']
     if not wire_connector_id then return end
 
-    entity_data.config.network_settings[wire_connector_id].invert = event.element.state
+    ---@cast wire_connector_id defines.wire_connector_id
+
+    local network_setting = entity_data.config.network_settings[wire_connector_id]
+    ---@cast network_setting -?
+    network_setting.invert = event.element.state
 end
 
 ---@param event EventData.on_gui_checked_state_changed
@@ -852,6 +863,7 @@ function Gui.onNonItemSignals(event, gui)
     local non_item_signal = event.element.tags and event.element.tags['non_item_signal']
     if not non_item_signal then return end
 
+    ---@cast non_item_signal stack_combinator.non_item_signal_type
     entity_data.config.non_item_signals = non_item_signal
 end
 
@@ -874,13 +886,15 @@ function Gui.onGuiOpened(event)
     local entity_data = This.StackCombinator:getEntity(entity.unit_number)
 
     if not entity_data then
-        log('Data missing for ' ..
-            event.entity.name .. ' on ' .. event.entity.surface.name .. ' at ' .. serpent.line(event.entity.position) .. ' refusing to display UI')
+        log('Data missing for ' .. entity.name
+            .. ' on ' .. entity.surface.name
+            .. ' at ' .. serpent.line(entity.position)
+            .. ' refusing to display UI')
         player.opened = nil
         return
     end
 
-    ---@class stack_combinator.GuiContext
+    ---@class stack_combinator.GuiContext : framework.gui.context
     ---@field last_config stack_combinator.Config?
     ---@field last_connection_state table<defines.wire_connector_id, boolean>?
     ---@field last_description string?
@@ -896,7 +910,7 @@ function Gui.onGuiOpened(event)
         parent = player.gui.screen,
         ui_tree_provider = Gui.getUi,
         context = gui_state,
-        entity_id = entity.unit_number
+        entity_id = entity.unit_number,
     }
 
     player.opened = gui.root
@@ -917,10 +931,9 @@ end
 ---@return boolean
 function Gui.guiUpdater(gui)
     local entity_data = This.StackCombinator:getEntity(gui.entity_id)
-    if not entity_data and entity_data.main.valid then return false end
+    if not (entity_data and entity_data.main.valid) then return false end
 
-    ---@type stack_combinator.GuiContext
-    local context = gui.context
+    local context = gui.context --[[@as stack_combinator.GuiContext ]]
 
     -- always update wire state and preview
     local connection_state = refresh_gui(gui, entity_data)
