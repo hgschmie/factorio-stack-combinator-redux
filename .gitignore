@@ -1,6 +1,5 @@
-/releases/
-/.vs/
-*.bak
-/.vscode/
-/.claude
-claude-issues.md
+releases
+.vscode
+.agents
+.tests
+AGENTS.md
