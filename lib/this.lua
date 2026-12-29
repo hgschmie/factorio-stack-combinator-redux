@@ -6,6 +6,7 @@ local const = require('lib.constants')
 
 ---@class stack_combinator.Mod
 ---@field other_mods table<string, string>
+---@field remote_apis table<string, string>?
 ---@field settings ff2.ModSettings
 ---@field StackCombinator stack_combinator.StaCo
 ---@field Gui stack_combinator.Gui

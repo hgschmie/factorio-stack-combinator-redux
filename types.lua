@@ -27,7 +27,7 @@
 -- Storage
 ----------------------------------------------------------------------------------------------------
 
----@class FactorioStorage
+---@class (partial) FactorioStorage
 ---@field entity_storage stack_combinator.Storage?
 storage = {}
 
