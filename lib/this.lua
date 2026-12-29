@@ -15,6 +15,7 @@ local This = {
         ['even-pickier-dollies'] = 'picker_dollies',
         compaktcircuit = 'compaktcircuit',
         ['compaktcircuit-factorio21'] = 'compaktcircuit',
+        ['compakt-circuits-redux'] = 'compaktcircuit',
     },
     settings = require('lib.settings'),
 }
@@ -46,7 +47,6 @@ function This.framework_init()
 end
 
 function This:init()
-    ---@type stack_combinator.Storage
     storage.entity_storage = storage.entity_storage or {
         count = 0,
         entities = {},

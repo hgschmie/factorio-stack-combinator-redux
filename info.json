@@ -8,7 +8,8 @@
   "homepage": "https://github.com/hgschmie/factorio-stack-combinator-redux",
   "factorio_version": "2.1",
   "dependencies": [
-    "base >= 2.1.7"
+    "base >= 2.1.7",
+    "(?)compakt-circuits-redux"
   ],
   "package": {
     "git_publish_branch": "main",

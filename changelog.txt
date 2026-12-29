@@ -2,6 +2,7 @@
 Version: 2.1.3
 Date: ????
   Changes:
+    - Support packed combinators in Compact Circuits (Redux).
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.2
 Date: 2026-08-20
