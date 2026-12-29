@@ -149,7 +149,6 @@ Constants.migration.known_entities = {
     Constants.migration.output_packed_name,
 }
 
-Constants.migration.migrations_names = table.keys(Constants.migration.migrations)
 Constants.migration.known_entities_map = table.array_to_dictionary(Constants.migration.known_entities, true)
 
 

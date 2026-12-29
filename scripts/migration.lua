@@ -64,7 +64,7 @@ local function create_config_from_staco(staco)
 
     local parameters = assert(control.parameters)
 
-    ---@cast parameters.second_constant -?
+    local flags = parameters.second_constant or 0
 
     local invert = parameters.first_signal and staco_signal_map[parameters.first_signal.name] or false
     if invert then
@@ -76,8 +76,8 @@ local function create_config_from_staco(staco)
         green.invert = invert[2]
     end
 
-    config.merge_inputs = bit32.band(parameters.second_constant, 1) == 1
-    config.use_wagon_stacks = bit32.band(parameters.second_constant, 2) == 2
+    config.merge_inputs = bit32.band(flags, 1) == 1
+    config.use_wagon_stacks = bit32.band(flags, 2) == 2
     config.process_fluids = true
 
     config.op = staco_op_map[parameters.operation]
@@ -120,11 +120,14 @@ local function migrate_staco(surface, staco)
 end
 
 function Migration:migrateStacos()
+    local migration_names = table.keys(const.migration.migrations)
+    if #migration_names == 0 then return end
+
     for _, surface in pairs(game.surfaces) do
         self.stats = {}
 
         local stacos = surface.find_entities_filtered {
-            name = const.migration.migrations_names,
+            name = migration_names,
         }
 
         for _, staco in pairs(stacos) do
@@ -165,7 +168,7 @@ local function create_tags(blueprint_entity)
     local parameters = control.arithmetic_conditions
     assert(parameters)
 
-    ---@cast parameters.second_constant -?
+    local flags = parameters.second_constant or 0
 
     local invert = parameters.first_signal and staco_signal_map[parameters.first_signal.name] or false
     if invert then
@@ -177,8 +180,8 @@ local function create_tags(blueprint_entity)
         green.invert = invert[2]
     end
 
-    config.merge_inputs = bit32.band(parameters.second_constant, 1) == 1
-    config.use_wagon_stacks = bit32.band(parameters.second_constant, 2) == 2
+    config.merge_inputs = bit32.band(flags, 1) == 1
+    config.use_wagon_stacks = bit32.band(flags, 2) == 2
     config.process_fluids = true
 
     config.op = staco_op_map[parameters.operation]
