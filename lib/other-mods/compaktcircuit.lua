@@ -92,6 +92,7 @@ end
 --------------------------------------------------------------------------------
 
 function CompaktCircuitSupport.data()
+    ---@cast data.raw +?
     assert(data.raw)
 
     local data_util = require('framework.prototypes.data-util')
@@ -113,6 +114,7 @@ end
 --------------------------------------------------------------------------------
 
 function CompaktCircuitSupport.data_final_fixes()
+    ---@cast data.raw +?
     assert(data.raw)
 
     local data_util = require('framework.prototypes.data-util')
@@ -121,13 +123,13 @@ function CompaktCircuitSupport.data_final_fixes()
 
     if not data.raw['arithmetic-combinator'][const.migration.packed_name] then
         local migration = data_util.copy_entity_prototype(data.raw['arithmetic-combinator'][const.stack_combinator_name_packed],
-            const.migration.packed_name, true) --[[@as data.ArithmeticCombinatorPrototype ]]
-
+            const.migration.packed_name, true)
         data:extend { migration }
     end
 end
 
 function CompaktCircuitSupport.runtime()
+    ---@cast script +?
     assert(script)
 
     local Event = require('stdlib.event.event')

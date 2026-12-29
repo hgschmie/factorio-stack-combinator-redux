@@ -68,5 +68,4 @@ data:extend(player_settings)
 data:extend(runtime_settings)
 data:extend(startup_settings)
 
----@diagnostic disable-next-line: undefined-field
 Framework.post_settings_stage()

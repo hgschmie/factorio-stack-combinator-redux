@@ -2,6 +2,8 @@
 -- misc stuff
 ------------------------------------------------------------------------
 
+---@namespace data
+
 local util = require('util')
 
 local table = require('stdlib.utils.table')
@@ -24,11 +26,11 @@ local recipe = {
 
 data:extend { recipe }
 
-assert(data.raw['technology']['circuit-network'])
-table.insert(data.raw['technology']['circuit-network'].effects, { type = 'unlock-recipe', recipe = const.stack_combinator_name })
+local technology = assert(data.raw['technology']['circuit-network'])
+---@cast technology.effects -?
+table.insert(technology.effects, { type = 'unlock-recipe', recipe = const.stack_combinator_name })
 
----@type ItemPrototype
-local item = util.copy(data.raw.item['selector-combinator'])
+local item = assert(util.copy(data.raw.item['selector-combinator']))
 item.name = const.stack_combinator_name
 item.icon = const:png('icons/stack-combinator')
 item.place_result = const.stack_combinator_name

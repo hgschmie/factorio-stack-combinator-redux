@@ -2,11 +2,9 @@
 -- entities
 ------------------------------------------------------------------------
 
+---@namespace data
+
 local util = require('util')
-
-local collision_mask_util = require('collision-mask-util')
-
-local sprites = require('stdlib.data.modules.sprites')
 
 local data_util = require('framework.prototypes.data-util')
 
@@ -23,6 +21,7 @@ end
 local main_entity = util.copy(data.raw['arithmetic-combinator']['arithmetic-combinator']) --[[@as ArithmeticCombinatorPrototype ]]
 
 local selector = data.raw['selector-combinator']['selector-combinator'] --[[@as SelectorCombinatorPrototype ]]
+assert(selector.max_symbol_sprites)
 
 -- reskin as a selector combinator
 for _, field in pairs { 'sprites', 'activity_led_sprites', 'activity_led_light_offsets', 'screen_light_offsets' } do
@@ -48,10 +47,12 @@ end
 
 -- EntityPrototype
 main_entity.icon = const:png('icons/stack-combinator')
+
+---@cast main_entity.minable -?
 main_entity.minable.result = const.stack_combinator_name
 
 data:extend { main_entity }
 
-local output_entity = data_util.copy_entity_prototype(data.raw['constant-combinator']['constant-combinator'], const.stack_combinator_output_name, true) --[[@as ConstantCombinatorPrototype ]]
+local output_entity = data_util.copy_entity_prototype(data.raw['constant-combinator']['constant-combinator'], const.stack_combinator_output_name, true)
 
 data:extend { output_entity }
