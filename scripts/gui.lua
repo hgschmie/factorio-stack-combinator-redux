@@ -566,7 +566,7 @@ local function render_network_signals(gui_element, entity_data)
                     type = 'sprite-button',
                     sprite = signal_converter:signal_to_sprite_name(signal),
                     number = signal.count,
-                    quality = tostring(signal.signal.quality),
+                    quality = tostring(signal.signal.quality or 'normal'),
                     style = color_map[connector_id] .. '_circuit_network_content_slot',
                     tooltip = signal_converter:signal_to_prototype(signal).localised_name,
                     elem_tooltip = signal_converter:signal_to_elem_id(signal),
@@ -611,7 +611,7 @@ local function render_output_signals(gui_element, entity_data)
                 type = 'sprite-button',
                 style = 'compact_slot',
                 number = filter.min,
-                quality = tostring(filter.value.quality),
+                quality = tostring(filter.value.quality or 'normal'),
                 sprite = signal_converter:logistic_filter_to_sprite_name(filter),
                 tooltip = signal_converter:logistic_filter_to_prototype(filter).localised_name,
                 elem_tooltip = signal_converter:logistic_filter_to_elem_id(filter),
@@ -782,7 +782,7 @@ function Gui.onModeChanged(event, gui)
     local entity_data = This.StackCombinator:getEntity(gui.entity_id)
     if not entity_data then return end
 
-    entity_data.config.op = event.element.selected_index --[[@as stack_combinator.operations ]]
+    entity_data.config.op = event.element.selected_index
 end
 
 ---@param event EventData.on_gui_checked_state_changed
@@ -876,7 +876,7 @@ function Gui.onGuiOpened(event)
     local player = Player.get(event.player_index)
     if not player then return end
 
-    local entity = event and event.entity --[[@as LuaEntity]]
+    local entity = event and event.entity
     if not entity then
         player.opened = nil
         return
@@ -886,15 +886,12 @@ function Gui.onGuiOpened(event)
     local entity_data = This.StackCombinator:getEntity(entity.unit_number)
 
     if not entity_data then
-        log('Data missing for ' .. entity.name
-            .. ' on ' .. entity.surface.name
-            .. ' at ' .. serpent.line(entity.position)
-            .. ' refusing to display UI')
+        log('Data missing for ' .. entity.name .. ' on ' .. entity.surface.name .. ' at ' .. serpent.line(entity.position) .. ' refusing to display UI')
         player.opened = nil
         return
     end
 
-    ---@class stack_combinator.GuiContext : framework.gui.context
+    ---@class stack_combinator.GuiContext: framework.gui.context
     ---@field last_config stack_combinator.Config?
     ---@field last_connection_state table<defines.wire_connector_id, boolean>?
     ---@field last_description string?

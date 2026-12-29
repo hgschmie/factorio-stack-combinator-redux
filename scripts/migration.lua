@@ -21,8 +21,9 @@ local Migration = {
 }
 
 for old, new in pairs(const.migration.migrations) do
-    assert(prototypes.entity[old])
-    assert(prototypes.entity[new])
+    if not (prototypes.entity[old] and prototypes.entity[new]) then
+        const.migration.migrations[old] = nil
+    end
 end
 
 ---@param src LuaEntity
@@ -63,10 +64,9 @@ local function create_config_from_staco(staco)
 
     local parameters = assert(control.parameters)
 
-    ---@cast parameters.first_signal -?
     ---@cast parameters.second_constant -?
 
-    local invert = staco_signal_map[parameters.first_signal.name]
+    local invert = parameters.first_signal and staco_signal_map[parameters.first_signal.name] or false
     if invert then
         local red = config.network_settings[defines.wire_connector_id.circuit_red]
         ---@cast red -?
@@ -165,10 +165,9 @@ local function create_tags(blueprint_entity)
     local parameters = control.arithmetic_conditions
     assert(parameters)
 
-    ---@cast parameters.first_signal -?
     ---@cast parameters.second_constant -?
 
-    local invert = staco_signal_map[parameters.first_signal.name]
+    local invert = parameters.first_signal and staco_signal_map[parameters.first_signal.name] or false
     if invert then
         local red = config.network_settings[defines.wire_connector_id.circuit_red]
         ---@cast red -?

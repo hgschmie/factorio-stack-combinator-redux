@@ -177,8 +177,7 @@ end
 ---@return stack_combinator.Config?
 function StaCo:deserializeConfiguration(tags)
     if not (tags and tags[const.config_tag_name]) then return nil end
-    local config = util.copy(tags[const.config_tag_name]) --[[@as table?]]
-    ---@cast config stack_combinator.Config?
+    local config = util.copy(tags[const.config_tag_name]) --[[@as stack_combinator.Config?]]
     return config
 end
 
@@ -294,11 +293,11 @@ local EMPTY_WAGON_STACK = {
     fluid = 0,
 }
 
----@type table<string, fun(prototype: LuaEntityPrototype, wagon_stacks: stack_combinator.WagonStack, count: number)>
+---@type table<string, fun(prototype: LuaEntityPrototype, wagon_stacks: stack_combinator.WagonStack, count: integer)>
 local wagon_type = {
     ['cargo-wagon'] = function(prototype, wagon_stacks, count)
         local cargo_stack = prototype.get_inventory_size(defines.inventory.cargo_wagon)
-        wagon_stacks.cargo = wagon_stacks.cargo + (cargo_stack and (cargo_stack * count) or 0) --[[@as integer]]
+        wagon_stacks.cargo = wagon_stacks.cargo + (cargo_stack and (cargo_stack * count) or 0)
     end,
     ['fluid-wagon'] = function(prototype, wagon_stacks, count)
         local fluid_stack = prototype.fluid_capacity
