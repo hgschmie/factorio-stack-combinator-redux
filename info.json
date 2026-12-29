@@ -15,8 +15,8 @@
     "git_publish_branch": "main",
     "readme": "README.md",
     "gallery": [
-      ".portal/staco-main.png",
-      ".portal/staco-ui.png"
+      "portal/staco-main.png",
+      "portal/staco-ui.png"
     ],
     "sync_portal_details": true,
     "ignore": [

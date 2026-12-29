@@ -19,15 +19,18 @@ local StaCo = {
         end,
         [const.defines.operations.divide_ceil] = function(_self, value, stack)
             if stack == 0 then return 0 end
-            return value >= 0 and math.ceil(value / stack) or math.floor(value / stack)
+            local quotient = value / stack
+            return quotient >= 0 and math.ceil(quotient) or math.floor(quotient)
         end,
         [const.defines.operations.divide_floor] = function(_self, value, stack)
             if stack == 0 then return 0 end
-            return value >= 0 and math.floor(value / stack) or math.ceil(value / stack)
+            local quotient = value / stack
+            return quotient >= 0 and math.floor(quotient) or math.ceil(quotient)
         end,
         [const.defines.operations.round] = function(self, value, stack)
             if stack == 0 then return 0 end
-            return (math.abs(value) % stack > math.ceil(stack / 2)) and self.compute_ops[const.defines.operations.ceil](self, value, stack)
+            stack = math.abs(stack)
+            return (math.abs(value) % stack > stack / 2) and self.compute_ops[const.defines.operations.ceil](self, value, stack)
                 or self.compute_ops[const.defines.operations.floor](self, value, stack)
         end,
         [const.defines.operations.ceil] = function(self, value, stack)
