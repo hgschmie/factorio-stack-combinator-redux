@@ -1,7 +1,8 @@
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.4
 Date: ????
-  Changes:
+  Bugfixes:
+    - Suppress extra construction smoke from the hidden output combinator and when Compact Circuits packs a Stack Combinator.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.3
 Date: 2026-12-29

@@ -142,6 +142,7 @@ local function create_output(main)
         position = main.position,
         quality = main.quality,
         force = main.force,
+        create_build_effect_smoke = false,
     }
     assert(output)
 
